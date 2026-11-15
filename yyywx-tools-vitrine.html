@@ -51,8 +51,8 @@ header p{
 }
 
 .banner{
-    width:420px;
-    max-width:90%;
+    width:1100px;
+    max-width:96%;
     height:auto;
     object-fit:contain;
     display:block;
@@ -300,6 +300,14 @@ footer h2{
 .confirmacao{display:none;margin-top:15px;padding:14px;border:1px solid #9acd32;border-radius:8px;background:#10210b;color:#cfff9b;font-weight:bold}
 
 
+/* Navegador de grupos — 5 ferramentas por pagina */
+.navegador-grupos{display:none;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 16px;flex-wrap:wrap}
+.navegador-grupos button{padding:10px 12px;background:#07131e;color:#FFD700;border:1px solid #21b8ff;border-radius:7px;font-weight:bold;cursor:pointer}
+.navegador-grupos button:hover:not(:disabled){background:#10324a}
+.navegador-grupos button:disabled{opacity:.4;cursor:default}
+.navegador-grupos span{color:#FFD700;font-weight:bold;font-size:13px;text-align:center}
+@media(max-width:420px){.navegador-grupos button{padding:10px 8px;font-size:12px}.navegador-grupos span{font-size:12px}}
+
 /* WX-TOOLS — documentação dinâmica */
 .doc-btn{background:#FFD700;color:#000;border:1px solid #FFD700}
 .doc-btn:hover{background:#e3b900}
@@ -335,6 +343,12 @@ footer h2{
 
     <aside class="sidebar">
         <h2 id="tituloMenu">Ferramentas WX</h2>
+
+        <div id="navegadorGrupos" class="navegador-grupos" aria-label="Navegacao por grupos de ferramentas">
+            <button id="grupoAnterior" type="button" onclick="mudarGrupo(-1)">◀ Anterior</button>
+            <span id="indicadorGrupo" aria-live="polite">Grupo 1 de 1</span>
+            <button id="grupoProximo" type="button" onclick="mudarGrupo(1)">Próximo ▶</button>
+        </div>
 
         <div id="listaFerramentas">
             Selecione uma linguagem.
@@ -452,7 +466,9 @@ const CATEGORIAS = {
     wxtcpp: "C++",
     wxtc:   "C",
     wxtrs:  "Rust",
-    wxtgo:  "Go"
+    wrrs:   "WR-TOOLS | Rust",
+    wxtgo:  "Go",
+    wggo:   "WG-TOOLS | Golang"
 };
 
 const client =
@@ -464,6 +480,27 @@ const client =
 let registros = [];
 let registroAtual = null;
 let conteudoAtual = "";
+const TAMANHO_GRUPO = 5;
+let grupoAtual = 0;
+
+function atualizarNavegador(){
+    const navegador = document.getElementById("navegadorGrupos");
+    const totalGrupos = Math.ceil(registros.length / TAMANHO_GRUPO);
+    navegador.style.display = totalGrupos > 0 ? "flex" : "none";
+    if(totalGrupos === 0) return;
+    document.getElementById("indicadorGrupo").textContent =
+        "Grupo " + (grupoAtual + 1) + " de " + totalGrupos;
+    document.getElementById("grupoAnterior").disabled = grupoAtual === 0;
+    document.getElementById("grupoProximo").disabled = grupoAtual >= totalGrupos - 1;
+}
+
+function mudarGrupo(direcao){
+    const ultimo = Math.ceil(registros.length / TAMANHO_GRUPO) - 1;
+    const proximo = Math.max(0, Math.min(ultimo, grupoAtual + direcao));
+    if(proximo === grupoAtual) return;
+    grupoAtual = proximo;
+    montarLista();
+}
 
 function normalizarUrl(url){
     if(!url){
@@ -600,6 +637,8 @@ async function carregarFerramentas(){
         document.getElementById("tituloMenu");
 
     registros = [];
+    grupoAtual = 0;
+    atualizarNavegador();
     registroAtual = null;
     atualizarBotaoDocumentacao();
     conteudoAtual = "";
@@ -688,6 +727,7 @@ async function carregarFerramentas(){
             return na - nb;
         });
 
+        grupoAtual = 0;
         montarLista();
 
         status.textContent =
@@ -725,26 +765,32 @@ async function carregarFerramentas(){
 function numeroFerramenta(item){
     const fontes = [item.arquivo_url, item.programa];
     for(const fonte of fontes){
-        const match = String(fonte || "").match(/wxt-cpp-(\d{3})-/i);
+        const match = String(fonte || "").match(/(?:wxt-cpp|wr-rs|wg-go)-(\d{3})(?:-|\.|$)/i);
         if(match) return Number(match[1]);
     }
     return null;
 }
 
 function caminhoDocumentacao(item){
- if(!item || String(item.categoria||'').toLowerCase()!=='wxtcpp') return '';
+ if(!item) return '';
+ const categoria=String(item.categoria||'').toLowerCase();
  const n=numeroFerramenta(item);
- return n===null ? '' : 'downloads/wxt-html/wxt-cpp-'+String(n).padStart(3,'0')+'.html';
+ if(n===null) return '';
+ const numero=String(n).padStart(3,'0');
+ if(categoria==='wxtcpp') return 'downloads/wxt-html/wxt-cpp-'+numero+'.html';
+ if(categoria==='wrrs') return 'downloads/wr-html/wr-rs-'+numero+'.html';
+  if(categoria==='wggo') return 'downloads/wg-html/wg-go-'+numero+'.html';
+ return '';
 }
 function atualizarBotaoDocumentacao(){
  const b=document.getElementById('btnDocumentacao');
  b.disabled=!caminhoDocumentacao(registroAtual);
- b.title=b.disabled?'Selecione uma ferramenta C++':'Abrir documentação HTML';
+ b.title=b.disabled?'Selecione uma ferramenta com documentação':'Abrir documentação HTML';
 }
 function abrirDocumentacao(){
  const url=caminhoDocumentacao(registroAtual);
- if(!url){alert('Selecione uma ferramenta C++.');return;}
- window.location.href=url;
+ if(!url){alert('Documentação indisponível para esta ferramenta.');return;}
+ window.location.href=montarUrlLeitura(url);
 }
 
 function montarLista(){
@@ -754,13 +800,20 @@ function montarLista(){
 
     lista.innerHTML = "";
 
-    registros.forEach((item,index) => {
+    const inicio = grupoAtual * TAMANHO_GRUPO;
+    const fim = inicio + TAMANHO_GRUPO;
+
+    registros.slice(inicio, fim).forEach((item,indiceLocal) => {
+        const index = inicio + indiceLocal;
 
         const card =
             document.createElement("div");
 
         card.className =
             "tool-card";
+        if(registroAtual && item.id === registroAtual.id){
+            card.classList.add("active");
+        }
 
         const arquivo =
             String(item.arquivo_url || "")
@@ -802,6 +855,7 @@ function montarLista(){
 
         lista.appendChild(card);
     });
+    atualizarNavegador();
 }
 
 async function abrirFerramenta(item){
@@ -930,7 +984,7 @@ async function baixarAtual(){
     const doc=caminhoDocumentacao(registroAtual);
     if(doc){
       try{
-        const r=await fetch(doc,{cache:'no-store'});
+        const r=await fetch(montarUrlLeitura(doc),{cache:'no-store'});
         if(!r.ok)throw new Error('HTTP '+r.status);
         const blob=await r.blob(), url=URL.createObjectURL(blob);
         const a=document.createElement('a');a.href=url;a.download=doc.split('/').pop();
@@ -1116,6 +1170,8 @@ async function cadastrarInteresse(ev){
             registroAtual=null;
             atualizarBotaoDocumentacao();
             registros=[];
+            grupoAtual=0;
+            atualizarNavegador();
             document.getElementById("linguagem").value="";
             document.getElementById("tituloMenu").textContent="Ferramentas WX";
             document.getElementById("listaFerramentas").innerHTML="Selecione uma linguagem.";
