@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WR-TOOLS | Rust | 003 | Disk Space Analyzer</title><style>
+:root {
+  --destaque:#f59e0b;
+  --claro:#1b2b40;
+  --texto:#edf5ff;
+  --borda:#3d5b78;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:#081321;
+  color:var(--texto);
+  font:16px/1.65 system-ui,"Segoe UI",Arial,sans-serif;
+}
+header {
+  background:linear-gradient(120deg,#132d45,#1d2435);
+  border-bottom:4px solid var(--destaque);
+  padding:30px max(22px,calc((100vw - 1040px)/2));
+}
+h1 {
+  margin:0;
+  font-size:clamp(1.7rem,3vw,2.5rem);
+}
+header p { margin:5px 0 0; }
+main {
+  max-width:1040px;
+  margin:26px auto 50px;
+  padding:0 20px;
+}
+section {
+  background:#102137;
+  border:1px solid var(--borda);
+  border-radius:9px;
+  padding:22px;
+  margin:17px 0;
+}
+h2 {
+  font-size:1.3rem;
+  margin:0 0 12px;
+  border-bottom:2px solid var(--destaque);
+  padding-bottom:6px;
+}
+a.back {
+  display:inline-block;
+  background:var(--destaque);
+  border:2px solid #111;
+  border-radius:7px;
+  color:#111;
+  font-weight:700;
+  text-decoration:none;
+  padding:9px 16px;
+  margin:0 0 16px;
+}
+a.back:hover { background:#ffd078; }
+code,pre {
+  font-family:Consolas,"Courier New",monospace;
+}
+pre {
+  background:#07101c;
+  color:#b9f5d6;
+  border:1px solid var(--borda);
+  border-left:5px solid var(--destaque);
+  border-radius:5px;
+  padding:14px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font-size:.9rem;
+}
+table {
+  border-collapse:collapse;
+  width:100%;
+}
+th,td {
+  text-align:left;
+  padding:9px;
+  border-bottom:1px solid var(--borda);
+  vertical-align:top;
+}
+th {
+  background:#28425d;
+  color:#fff;
+}
+.note {
+  background:var(--claro);
+  border-left:5px solid var(--destaque);
+  padding:10px 14px;
+}
+footer {
+  text-align:center;
+  background:#142b42;
+  border-top:3px solid var(--destaque);
+  padding:18px;
+  font-weight:700;
+}
+</style></head><body>
+<header><p>POLYDEV · WR-TOOLS · RUST · 003</p><h1>Disk Space Analyzer</h1><p>Análise de espaço em disco no Linux.</p><p><strong>Rust · Linux · Análise somente leitura · Sem crates externos</strong></p></header>
+<main><a class="back" href="../../wr-tools-vitrine.html">← Voltar para WR-TOOLS</a>
+<section><h2>Visão geral</h2><p>Conversão da WX-TOOLS 007 — Drive Space Analyzer (C++17) para Rust. Analisa capacidade do sistema de arquivos, maiores diretórios e arquivos, extensões e consumo lógico. A análise utiliza uma única varredura e o resumo de capacidade utiliza o comando GNU df.</p><p>Fonte: <code>wr-rs-003-disk-space-analyzer.rs</code></p><p>Executável: <code>wr-rs-003-disk-space-analyzer</code></p></section>
+<section><h2>Compilação no Ubuntu</h2><p>Linux com Rust 1.75 ou compatível e GNU coreutils (df). Não requer Cargo nem sudo para uso normal.</p><pre>rustc --edition=2021 -O wr-rs-003-disk-space-analyzer.rs -o wr-rs-003-disk-space-analyzer</pre></section>
+<section><h2>Comandos e opções</h2><pre>./wr-rs-003-disk-space-analyzer --help
+./wr-rs-003-disk-space-analyzer summary --drive=/
+./wr-rs-003-disk-space-analyzer scan --drive=/home --top=10
+./wr-rs-003-disk-space-analyzer largest --drive=/home --min-size=10MB --top=5</pre><ul><li><code>summary</code>: capacidade, espaço usado e disponível do sistema de arquivos.</li><li><code>scan</code>: ranking de diretórios, arquivos e extensões.</li><li><code>largest</code>: maiores arquivos acima ou iguais ao tamanho mínimo.</li><li><code>--drive=PATH</code>: diretório alvo; padrão /.</li><li><code>--top=N</code>: 1 a 10000 resultados; padrão 20.</li><li><code>--min-size=TAM</code>: filtro de largest; padrão 100 MB (base 1024). Aceita B, KB, MB, GB, TB e equivalentes IEC.</li></ul></section>
+<section><h2>Exportação CSV</h2><pre>./wr-rs-003-disk-space-analyzer scan --drive=/home --top=5 --csv=wr-rs-003-teste.csv</pre><p>Disponível em scan e largest. Colunas: <code>type,name,bytes,files</code>. Exporta os resultados classificados exibidos. Cria um arquivo novo e não sobrescreve arquivos existentes.</p></section>
+<section><h2>Segurança e limites</h2><p>A varredura não remove, move ou altera os arquivos analisados. A exportação opcional grava um novo CSV. Links simbólicos encontrados na árvore e entradas em outros dispositivos são ignorados; montagens no mesmo dispositivo não são necessariamente excluídas. Erros de acesso são contabilizados. Os tamanhos são lógicos, não necessariamente o espaço físico ocupado; hard links podem ser contabilizados mais de uma vez. Os percentuais dos diretórios referem-se aos bytes contabilizados na varredura, não à capacidade total do disco.</p></section>
+<section><h2>Homologação — 27/11/2026</h2><p>Ubuntu 24.04 LTS, ambiente POLYDEV. Compilação, summary, scan, largest, validação de TOP e tamanho, exportação e conferência CSV realizados. Resultado observado em /home: 9.162 arquivos, 2.198 diretórios, 628,25 MiB contabilizados, 158 itens ignorados e um erro/acesso negado; largest concluído em 0,05 s. Os resultados variam conforme o ambiente.</p></section>
+</main><footer>POLYDEV · WR-TOOLS RUST · 003 · FAÇA CERTO QUE FUNCIONA!</footer></body></html>
