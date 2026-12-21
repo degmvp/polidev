@@ -244,7 +244,15 @@ POLYDEV
 
 “Querer é poder.”
 
+## LANÇAMENTO — WR-TOOLS | Rust na Prática — Volume I
 
+[![WR-TOOLS](downloads/book-marketing/wr-tools-volume-I-lancamento.png)](https://www.amazon.com.br/dp/B0HX34YH9M)
+
+16 ferramentas reais em Rust, homologadas em Linux.
+
+Autor: DEGMAR BARBOSA
+
+[Comprar na Amazon — R$ 29,90](https://www.amazon.com.br/dp/B0HX34YH9M)
 
 
 
